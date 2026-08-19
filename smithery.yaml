@@ -1,0 +1,22 @@
+# Smithery deployment configuration
+# See: https://smithery.ai/docs/config
+
+startCommand:
+  type: stdio
+  configSchema:
+    # No required configuration — the server works out of the box.
+    # Optional: override the tasks file path via environment variable.
+    type: object
+    properties:
+      todoFile:
+        type: string
+        description: "Path to the JSON file used for task persistence (default: tasks.json)"
+        default: "tasks.json"
+  commandFunction: |-
+    (config) => ({
+      command: "python",
+      args: ["server.py"],
+      env: {
+        TODO_FILE: config.todoFile || "tasks.json"
+      }
+    })
