@@ -143,8 +143,8 @@ async def test_session_2():
             r = await session.call_tool("complete_task", {"task_id": 2})
             print("Response:\n" + r.content[0].text)
 
-            print("\n[Action in new session: add_task(title='Deploy to Smithery', priority='high')]")
-            r = await session.call_tool("add_task", {"title": "Deploy to Smithery", "priority": "high"})
+            print("\n[Action in new session: add_task(title='Deploy to Glama', priority='high')]")
+            r = await session.call_tool("add_task", {"title": "Deploy to Glama", "priority": "high"})
             print("Response:\n" + r.content[0].text)
 
             print("\n[Final list in new session] list_tasks(status='all')")

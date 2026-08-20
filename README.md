@@ -1,213 +1,107 @@
-# 📝 Simple MCP Todo Server
+# Todo MCP Server
 
-A persistent todo-list manager built as a [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server using Python's FastMCP SDK. It exposes three tools that any MCP-compatible AI client (Claude Desktop, Cursor, Antigravity IDE) can discover and call.
+A persistent task management server implementing the Model Context Protocol (MCP) using Python and FastMCP.
 
-## What It Does
+## Overview
 
-This server lets an AI assistant manage a simple todo list on your behalf — adding tasks with priorities, listing them with filters, and marking them complete. All tasks persist to a local JSON file (`tasks.json`) so state survives across sessions.
-
----
+This project implements a Model Context Protocol (MCP) server designed for task tracking and management. Built as an educational and practical implementation of MCP using the official Python SDK (`FastMCP`), it provides stateful tool execution over the standard input/output (stdio) transport layer. Task records are persisted locally in structured JSON format (`tasks.json`), allowing state to remain consistent across independent client sessions and process restarts.
 
 ## Tools
 
-### `add_task`
-Create a new task with an optional priority level.
+The server exposes three core tools for task lifecycle management:
 
-| Parameter  | Type   | Required | Default    | Description                          |
-|------------|--------|----------|------------|--------------------------------------|
-| `title`    | string | ✅       | —          | Task description (1-200 chars)       |
-| `priority` | string | ❌       | `"medium"` | One of `"low"`, `"medium"`, `"high"` |
+| Tool | Description | Parameters |
+| --- | --- | --- |
+| `add_task` | Add a new task to the todo list. | `title` (string, required): Short description of the task (1-200 characters).<br>`priority` (string, optional): Urgency level (`low`, `medium`, `high`). Default: `"medium"`. |
+| `list_tasks` | List tasks from the todo list with optional status filtering. | `status` (string, optional): Filter by task status (`all`, `pending`, `done`). Default: `"all"`. |
+| `complete_task` | Mark a task as done by its numeric ID. | `task_id` (integer, required): Positive integer ID corresponding to the target task. |
 
-**Example input:**
-```json
-{ "title": "Write MCP report", "priority": "high" }
-```
+## Requirements
 
-**Example output:**
-```
-✅ Task added!
-  ID:       1
-  Title:    Write MCP report
-  Priority: high
-  Status:   pending
-```
+- Python 3.10 or higher
+- `mcp[cli]>=1.28,<2`
 
-### `list_tasks`
-View tasks, optionally filtered by status.
+## Installation
 
-| Parameter | Type   | Required | Default | Description                            |
-|-----------|--------|----------|---------|----------------------------------------|
-| `status`  | string | ❌       | `"all"` | One of `"all"`, `"pending"`, `"done"` |
-
-**Example input:**
-```json
-{ "status": "pending" }
-```
-
-**Example output:**
-```
-📋 Tasks (pending) — 2 found:
-
-  ID  Status    Priority Title
-————  ————————— ———————— ————————————————————————————————————————
-   2  ⏳ pending medium   Review lecture notes
-   3  ⏳ pending low      Buy coffee
-```
-
-### `complete_task`
-Mark a task as done by its numeric ID.
-
-| Parameter | Type    | Required | Description                 |
-|-----------|---------|----------|-----------------------------|
-| `task_id` | integer | ✅       | The ID shown in `list_tasks` |
-
-**Example input:**
-```json
-{ "task_id": 1 }
-```
-
-**Example output:**
-```
-✅ Task 1 completed!
-  Title:        Write MCP report
-  Completed at: 2026-08-19T08:42:42.518574+00:00
-```
-
-**Error handling examples:**
-```
-# Empty title
-Error: Task title cannot be empty.
-
-# Non-existent task
-Error: No task with ID 999. Valid IDs: [1, 2, 3]
-
-# Already completed
-Task 1 ('Write MCP report') is already marked as done.
-```
-
----
-
-## Setup Instructions
-
-### Prerequisites
-- Python 3.10+
-- pip
-
-### Installation
+1. Clone the repository:
 
 ```bash
-# Clone the repo
-git clone https://github.com/YOUR_USERNAME/simple-mcp-server.git
-cd simple-mcp-server
+git clone https://github.com/moazhassan751/mcp-todo-server.git
+cd mcp-todo-server
+```
 
-# Install dependencies
+2. Create and activate a virtual environment:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+```
+
+3. Install required dependencies:
+
+```bash
 pip install -r requirements.txt
 ```
 
 ### Running the Server
 
-**Stdio mode** (default — used by MCP clients):
+Run directly via stdio transport:
+
 ```bash
 python server.py
 ```
 
-**MCP Inspector** (interactive testing UI):
+Run using the MCP Inspector development interface:
+
 ```bash
 mcp dev server.py
-# Opens at http://localhost:6274
 ```
 
-**Automated tests** (via the included test script):
-```bash
-python test_server.py
-```
+### MCP Client Configuration
 
----
+To integrate this server with MCP-compatible clients, add the server configuration below with the absolute path to `server.py`.
 
-## Connecting to MCP Clients
+#### Claude Desktop
 
-### Claude Desktop
-Add to `claude_desktop_config.json` (macOS: `~/Library/Application Support/Claude/`, Windows: `%APPDATA%/Claude/`):
+Add to `claude_desktop_config.json`:
 
 ```json
 {
   "mcpServers": {
     "todo-server": {
       "command": "python",
-      "args": ["/absolute/path/to/simple-mcp-server/server.py"]
+      "args": ["/absolute/path/to/server.py"]
     }
   }
 }
 ```
 
-### Cursor
-Add to `.cursor/mcp.json` in your project root:
+#### Cursor
+
+Add to `.cursor/mcp.json`:
 
 ```json
 {
   "mcpServers": {
     "todo-server": {
       "command": "python",
-      "args": ["/absolute/path/to/simple-mcp-server/server.py"]
+      "args": ["/absolute/path/to/server.py"]
     }
   }
 }
 ```
 
-### Google Antigravity IDE
-Add to `.agents/mcp_config.json` in your workspace root:
+#### Antigravity IDE
+
+Add to `.agents/mcp_config.json`:
 
 ```json
 {
   "mcpServers": {
     "todo-server": {
       "command": "python",
-      "args": ["/absolute/path/to/simple-mcp-server/server.py"]
+      "args": ["/absolute/path/to/server.py"]
     }
   }
 }
 ```
-
-### Smithery (Remote Deployment)
-After deploying to Smithery, configure with:
-
-```json
-{
-  "mcpServers": {
-    "todo-server": {
-      "serverUrl": "https://server.smithery.ai/@YOUR_USERNAME/simple-mcp-server/mcp"
-    }
-  }
-}
-```
-
----
-
-## Project Structure
-
-```
-simple-mcp-server/
-├── server.py           # Main MCP server with 3 tools
-├── test_server.py      # Automated test script
-├── requirements.txt    # Python dependencies
-├── .gitignore          # Git ignore rules
-├── Dockerfile          # Docker image for Smithery deployment
-├── smithery.yaml       # Smithery deployment configuration
-└── README.md           # This file
-```
-
----
-
-## Learnings
-
-1. **FastMCP's type-to-schema magic is powerful but opaque.** The `@mcp.tool()` decorator automatically generates JSON Schema from Python type hints and docstrings — which is fantastic for reducing boilerplate. But when something goes wrong (like the `version` keyword not being accepted in the constructor), the error surfaces deep in the MCP protocol layer, not at the Python level. Reading the SDK source code was necessary to debug.
-
-2. **Windows encoding bites hard.** The default Windows console uses cp1252, which can't render emoji characters (✅, 📋). This caused our test script to crash with a `UnicodeEncodeError` even though the MCP tool itself worked fine. The fix (`sys.stdout.reconfigure(encoding="utf-8")`) is one line, but finding it required understanding the difference between the MCP transport layer (which handles UTF-8 fine) and the terminal layer (which doesn't).
-
-3. **MCP's stdio transport is surprisingly elegant.** The entire protocol runs over stdin/stdout JSON-RPC messages. There's no HTTP server to configure, no ports to open, no CORS headers to fight with. The client spawns the server as a subprocess and they just talk. This makes local development incredibly simple compared to building a REST API, and it's why MCP servers are so easy to plug into different clients.
-
----
-
-## License
-
-MIT
